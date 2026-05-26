@@ -6,6 +6,16 @@ import User from '../models/User.js';
 import PasswordOtp from '../models/PasswordOtp.js';
 import { seedDeploymentsFor } from '../services/deploymentSeeds.js';
 import { sendOtpEmail } from '../services/emailService.js';
+import {
+  forgotPassword,
+  verifyOtp,
+  resetPassword,
+} from '../controllers/authController.js';
+import {
+  forgotPasswordLimiter,
+  verifyOtpLimiter,
+  resetPasswordLimiter,
+} from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
@@ -99,23 +109,32 @@ router.post('/request-password-otp', async (req, res, next) => {
 
     await PasswordOtp.create({ id: email, codeHash, expiresAt });
 
-    // Try sending email — fallback to showing OTP in dev mode
+    // Try sending email — fallback to showing OTP only in dev mode when email fails
+    const isProduction = process.env.NODE_ENV === 'production';
     let emailSent = false;
+    let emailError = null;
+
     try {
       await sendOtpEmail(email, otp, user.name);
       emailSent = true;
     } catch (mailErr) {
-      console.error('Email send failed:', mailErr.message);
+      emailError = mailErr.message;
+      console.error('[OTP] Email send failed:', mailErr.message);
     }
 
-    const isDev = process.env.NODE_ENV !== 'production';
+    // In production: never leak the OTP in the response body
+    // In dev: expose OTP only when email failed (so you can still test)
+    const exposeOtp = !isProduction && !emailSent;
 
     return res.json({
       message: emailSent
         ? `OTP sent to ${email}. Check your inbox (expires in 5 min).`
-        : 'OTP generated. Check server logs or use the displayed code.',
+        : isProduction
+          ? 'Unable to send OTP email. Please contact support.'
+          : `Email service not configured — set GMAIL_APP_PASSWORD in .env. Dev OTP: ${otp}`,
       expiresAt,
-      otp: (isDev || !emailSent) ? otp : undefined,
+      otp: exposeOtp ? otp : undefined,
+      emailConfigured: emailSent,
     });
   } catch (error) {
     return next(error);
@@ -193,5 +212,15 @@ router.post('/logout', (req, res) => {
   req.session.destroy();
   res.json({ message: 'Logged out' });
 });
+
+// ─── Forgot Password (canonical 3-step flow) ──────────────────────────────────
+// Step 1 — generate & email OTP
+router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);
+
+// Step 2 — verify OTP, mark as verified (does NOT change password yet)
+router.post('/verify-otp', verifyOtpLimiter, verifyOtp);
+
+// Step 3 — set new password (requires prior OTP verification)
+router.post('/reset-password', resetPasswordLimiter, resetPassword);
 
 export default router;

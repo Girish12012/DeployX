@@ -263,7 +263,7 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <div style={{ marginTop: '40px', color: 'var(--text-muted)', fontSize: '14px' }}>
+          <div style={{ marginTop: '40px', color: 'var(--color-text-muted)', fontSize: '14px' }}>
             View all plans <ChevronRight size={14} style={{ verticalAlign: 'middle' }} />
           </div>
         </div>
@@ -278,7 +278,7 @@ export default function LandingPage() {
                 <div className="nav-logo-icon">
                   <Zap size={14} color="#fff" fill="#fff" />
                 </div>
-                Deploy<span style={{ color: 'var(--neon-blue)' }}>X</span>
+                Deploy<span style={{ color: 'var(--sky-400)' }}>X</span>
               </div>
               <p>The modern cloud hosting platform for developers who ship fast and scale smart.</p>
             </div>

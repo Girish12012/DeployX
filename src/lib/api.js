@@ -31,11 +31,16 @@ async function request(path, options = {}) {
 }
 
 export const authApi = {
-  signup: (body) => request('/auth/signup', { method: 'POST', body }),
-  login: (body) => request('/auth/login', { method: 'POST', body }),
+  signup:             (body) => request('/auth/signup',               { method: 'POST', body }),
+  login:              (body) => request('/auth/login',                { method: 'POST', body }),
+  // Legacy inline-modal methods (kept for LoginPage compatibility)
   requestPasswordOtp: (body) => request('/auth/request-password-otp', { method: 'POST', body }),
-  changePassword: (body) => request('/auth/change-password', { method: 'POST', body }),
-  me: () => request('/auth/me'),
+  changePassword:     (body) => request('/auth/change-password',      { method: 'POST', body }),
+  // Canonical 3-step forgot-password flow
+  forgotPassword:     (body) => request('/auth/forgot-password',      { method: 'POST', body }),
+  verifyOtp:          (body) => request('/auth/verify-otp',           { method: 'POST', body }),
+  resetPassword:      (body) => request('/auth/reset-password',       { method: 'POST', body }),
+  me:                 ()     => request('/auth/me'),
 };
 
 export const pipelineApi = {

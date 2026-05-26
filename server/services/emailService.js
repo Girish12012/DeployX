@@ -1,5 +1,7 @@
 import nodemailer from 'nodemailer';
 
+const PLACEHOLDER = 'REPLACE_WITH_16_CHAR_APP_PASSWORD';
+
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
@@ -8,9 +10,43 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// ── Verify SMTP on startup ────────────────────────────────────────────────────
+const gmailUser = process.env.GMAIL_USER;
+const gmailPass = process.env.GMAIL_APP_PASSWORD;
+
+if (!gmailUser || !gmailPass || gmailPass === PLACEHOLDER) {
+  console.warn(
+    '\n⚠️  [EmailService] Gmail credentials are NOT configured.\n' +
+    '   OTP emails and deployment notifications will NOT be sent.\n' +
+    '   Fix: Set GMAIL_USER and GMAIL_APP_PASSWORD in your .env file.\n' +
+    '   Get an App Password at: https://myaccount.google.com/apppasswords\n',
+  );
+} else {
+  transporter.verify((error) => {
+    if (error) {
+      console.error(
+        `\n❌ [EmailService] SMTP verification failed: ${error.message}\n` +
+        '   Check that GMAIL_APP_PASSWORD is a valid 16-character App Password\n' +
+        '   (not your Gmail login password). Get one at:\n' +
+        '   https://myaccount.google.com/apppasswords\n',
+      );
+    } else {
+      console.log(`✅ [EmailService] Gmail SMTP ready — sending from ${gmailUser}`);
+    }
+  });
+}
+
+// ── OTP Email ─────────────────────────────────────────────────────────────────
 export async function sendOtpEmail(toEmail, otp, userName = '') {
+  if (!gmailUser || !gmailPass || gmailPass === PLACEHOLDER) {
+    throw new Error(
+      'Email service not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in your .env file. ' +
+      'Get an App Password at: https://myaccount.google.com/apppasswords',
+    );
+  }
+
   const mailOptions = {
-    from: `"DeployX" <${process.env.GMAIL_USER}>`,
+    from: `"DeployX" <${gmailUser}>`,
     to: toEmail,
     subject: 'Your DeployX Password Reset OTP',
     html: `
@@ -71,10 +107,16 @@ export async function sendOtpEmail(toEmail, otp, userName = '') {
   await transporter.sendMail(mailOptions);
 }
 
+// ── Deployment notification email ────────────────────────────────────────────
 export async function sendDeploymentEmail(toEmail, userName, projectName, publicUrl, status) {
+  if (!gmailUser || !gmailPass || gmailPass === PLACEHOLDER) {
+    // Silently skip — deployment email is non-critical
+    return;
+  }
+
   const isSuccess = status === 'success';
   const mailOptions = {
-    from: `"DeployX" <${process.env.GMAIL_USER}>`,
+    from: `"DeployX" <${gmailUser}>`,
     to: toEmail,
     subject: isSuccess
       ? `🚀 ${projectName} deployed successfully!`

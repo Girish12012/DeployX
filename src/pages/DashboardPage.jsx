@@ -11,7 +11,7 @@ import { pipelineApi } from '../lib/api';
 import '../styles/dashboard.css';
 
 const STATUS_CONFIG = {
-  queued:    { label: 'Queued',    color: 'var(--text-muted)',  icon: <Clock size={12} /> },
+  queued:    { label: 'Queued',    color: 'var(--color-text-muted)',  icon: <Clock size={12} /> },
   cloning:   { label: 'Cloning',   color: '#fbbf24',            icon: <Loader size={12} className="spin" /> },
   building:  { label: 'Building',  color: '#fbbf24',            icon: <Loader size={12} className="spin" /> },
   pushing:   { label: 'Pushing',   color: '#a78bfa',            icon: <Loader size={12} className="spin" /> },
@@ -47,6 +47,11 @@ function DeployModal({ onClose, onDeployStart }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const EXAMPLE_REPOS = [
+    'https://github.com/dockersamples/node-bulletin-board',
+    'https://github.com/heroku/node-js-getting-started',
+  ];
+
   const handleDeploy = async (e) => {
     e.preventDefault();
     if (!repoUrl.includes('github.com')) {
@@ -72,7 +77,7 @@ function DeployModal({ onClose, onDeployStart }) {
         <button className="modal-close" onClick={onClose}><X size={14} /></button>
         <h2 className="modal-title">🚀 Deploy from GitHub</h2>
         <p className="modal-subtitle">
-          Paste your GitHub repo URL — we'll build a Docker image and deploy it to AWS automatically.
+          Paste a public GitHub repo URL — DeployX will clone it, build a Docker image, push to DockerHub, and deploy it on your AWS EC2 instance automatically.
         </p>
 
         {error && <div className="dashboard-alert error">{error}</div>}
@@ -92,8 +97,26 @@ function DeployModal({ onClose, onDeployStart }) {
                 autoFocus
               />
             </div>
-            <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Your repo needs a <code style={{ color: 'var(--neon-blue)' }}>Dockerfile</code> — or we'll auto-generate one for Node.js apps.
+            <div style={{ marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', alignSelf: 'center' }}>Try:</span>
+              {EXAMPLE_REPOS.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => setRepoUrl(url)}
+                  style={{
+                    fontSize: '10px', padding: '3px 8px', borderRadius: '6px',
+                    background: 'var(--sky-50)', border: '1px solid var(--sky-200)',
+                    color: 'var(--sky-600)', cursor: 'pointer',
+                  }}
+                >
+                  {url.replace('https://github.com/', '')}
+                </button>
+              ))}
+            </div>
+            <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '6px' }}>
+              Supports Node.js, Python, React/Vite, Next.js, and static HTML apps.
+              A <code style={{ color: 'var(--sky-600)', background: 'var(--sky-50)', padding: '1px 4px', borderRadius: '4px' }}>Dockerfile</code> is auto-generated if missing.
             </p>
           </div>
 
@@ -111,7 +134,7 @@ function DeployModal({ onClose, onDeployStart }) {
           <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
             <button
               type="button"
-              style={{ flex: 1, padding: '12px', borderRadius: '8px', background: 'var(--bg-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}
+              style={{ flex: 1, padding: '12px', borderRadius: '8px', background: 'var(--slate-100)', border: '1px solid var(--color-border)', color: 'var(--color-text-sub)', fontSize: '14px', cursor: 'pointer' }}
               onClick={onClose}
             >
               Cancel
@@ -191,7 +214,7 @@ function LogPanel({ deployment, onClose }) {
             target="_blank"
             rel="noreferrer"
             className="visit-link"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '16px', fontSize: '14px', padding: '8px 14px', borderRadius: '8px', background: 'rgba(0,212,255,0.1)', border: '1px solid rgba(0,212,255,0.2)' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '16px', fontSize: '14px', padding: '8px 14px', borderRadius: '8px', background: 'var(--sky-50)', border: '1px solid var(--sky-200)', color: 'var(--sky-700)', fontWeight: '600' }}
           >
             🌐 {publicUrl} <ExternalLink size={12} />
           </a>
@@ -200,7 +223,7 @@ function LogPanel({ deployment, onClose }) {
         <div className="logs-viewer">
           <div className="logs-titlebar">
             <div className="t-dot red" /><div className="t-dot yellow" /><div className="t-dot green" />
-            <span style={{ marginLeft: '8px', fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+            <span style={{ marginLeft: '8px', fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>
               {deployment.project} — build log
             </span>
             {isRunning && (
@@ -211,7 +234,7 @@ function LogPanel({ deployment, onClose }) {
           </div>
           <div className="logs-body" style={{ maxHeight: '360px', overflowY: 'auto' }}>
             {logs.length === 0 && (
-              <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Waiting for pipeline to start...</div>
+              <div style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>Waiting for pipeline to start...</div>
             )}
             {logs.map((line, i) => (
               <div key={i} className="log-line">
@@ -352,7 +375,7 @@ export default function DashboardPage() {
         <header className="dashboard-topbar">
           <div>
             <div className="topbar-title">Dashboard</div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
               GitHub → Docker → DockerHub → AWS
             </div>
           </div>
@@ -380,7 +403,7 @@ export default function DashboardPage() {
             ].map((s) => (
               <div key={s.label} className="stat-card">
                 <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ color: s.color || 'var(--neon-blue)' }}>{s.icon}</span>
+                  <span style={{ color: s.color || 'var(--sky-500)' }}>{s.icon}</span>
                   {s.label}
                 </div>
                 <div className="stat-value" style={{ color: s.color || undefined }}>{loading ? '—' : s.value}</div>
@@ -392,8 +415,8 @@ export default function DashboardPage() {
           {!loading && deployments.length === 0 && (
             <div className="panel" style={{ textAlign: 'center', padding: '48px 24px' }}>
               <div style={{ fontSize: '48px', marginBottom: '16px' }}>🚀</div>
-              <h2 style={{ color: 'var(--text-primary)', marginBottom: '8px' }}>Deploy your first project</h2>
-              <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '14px' }}>
+              <h2 style={{ color: 'var(--slate-900)', marginBottom: '8px' }}>Deploy your first project</h2>
+              <p style={{ color: 'var(--color-text-sub)', marginBottom: '24px', fontSize: '14px' }}>
                 Paste a GitHub repo URL — DeployX builds a Docker image, pushes to DockerHub, and deploys on AWS EC2.
               </p>
               <button className="btn-new-project" style={{ margin: '0 auto' }} onClick={() => setShowDeployModal(true)}>
@@ -410,7 +433,7 @@ export default function DashboardPage() {
                 <button
                   onClick={loadDeployments}
                   disabled={loading}
-                  style={{ background: 'none', display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}
+                  style={{ background: 'none', display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--color-text-muted)', fontSize: '13px', cursor: 'pointer' }}
                 >
                   <RefreshCw size={12} className={loading ? 'spin' : ''} /> Refresh
                 </button>
@@ -437,7 +460,7 @@ export default function DashboardPage() {
                             <div className={`project-dot ${d.dot || 'blue'}`} />
                             <div>
                               <div className="project-name">{d.project}</div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                                 {d.branch} {d.githubRepoUrl && <span>· {d.githubRepoUrl.replace('https://github.com/', '')}</span>}
                               </div>
                             </div>
@@ -448,7 +471,7 @@ export default function DashboardPage() {
                             {isRunning ? <span className="spin">{cfg.icon}</span> : cfg.icon} {cfg.label}
                           </span>
                         </td>
-                        <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                        <td style={{ color: 'var(--color-text-muted)', fontSize: '12px' }}>
                           <Clock size={11} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
                           {formatTime(d.deployedAt || d.createdAt)}
                         </td>
@@ -458,7 +481,7 @@ export default function DashboardPage() {
                               Visit <ExternalLink size={11} />
                             </a>
                           ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                            <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }}>
                               {isRunning ? 'Deploying...' : '—'}
                             </span>
                           )}
@@ -466,7 +489,7 @@ export default function DashboardPage() {
                         <td>
                           <button
                             onClick={() => handleLogOpen(d)}
-                            style={{ background: 'none', color: 'var(--text-muted)', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}
+                            style={{ background: 'none', color: 'var(--color-text-muted)', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}
                           >
                             Logs <ChevronRight size={12} />
                           </button>
@@ -486,14 +509,14 @@ export default function DashboardPage() {
             </div>
             <div className="quick-start-steps">
               {[
-                { num: '1', title: 'Paste Repo URL', desc: 'Enter any public GitHub repo URL', icon: <GitBranch size={18} /> },
-                { num: '2', title: 'Docker Build', desc: 'We clone and build your Docker image on EC2', icon: <Zap size={18} /> },
-                { num: '3', title: 'Live on AWS', desc: 'Get a public URL instantly from your EC2', icon: <Globe size={18} /> },
+                { num: '1', title: 'Paste Repo URL', desc: 'Enter any public GitHub repo URL and branch', icon: <GitBranch size={18} /> },
+                { num: '2', title: 'Auto Build', desc: 'We detect your framework (Node, Python, React, Next.js, static) and build a Docker image locally', icon: <Zap size={18} /> },
+                { num: '3', title: 'Push & Deploy', desc: 'Image is pushed to DockerHub then pulled and run on your AWS EC2 with a unique port', icon: <Globe size={18} /> },
               ].map((step) => (
                 <div key={step.num} className="quick-step">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div className="quick-step-num">{step.num}</div>
-                    <span style={{ color: 'var(--neon-blue)' }}>{step.icon}</span>
+                    <span style={{ color: 'var(--sky-500)' }}>{step.icon}</span>
                   </div>
                   <div className="quick-step-title">{step.title}</div>
                   <div className="quick-step-desc">{step.desc}</div>

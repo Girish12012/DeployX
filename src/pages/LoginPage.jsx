@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Zap, GitBranch, ArrowLeft, Eye, EyeOff, KeyRound, Mail, User, Lock } from 'lucide-react';
+import { Zap, GitBranch, ArrowLeft, Eye, EyeOff, KeyRound, Mail, Lock } from 'lucide-react';
 import StarField from '../components/StarField';
 import { authApi } from '../lib/api';
 import '../styles/auth.css';
@@ -12,7 +12,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState('login'); // 'login' | 'reset'
   const [status, setStatus] = useState(null);
-  const [liveOtp, setLiveOtp] = useState('');
   const [otpStep, setOtpStep] = useState(false); // false = email entry, true = otp+password entry
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [resetForm, setResetForm] = useState({ email: '', otp: '', password: '' });
@@ -62,8 +61,7 @@ export default function LoginPage() {
     setStatus(null);
     try {
       const data = await authApi.requestPasswordOtp({ email });
-      setLiveOtp(data.otp || '');
-      setResetForm((p) => ({ ...p, email, otp: data.otp || p.otp }));
+      setResetForm((p) => ({ ...p, email }));
       setOtpStep(true);
       setStatus({ type: 'success', text: data.message });
     } catch (error) {
@@ -84,7 +82,6 @@ export default function LoginPage() {
       setTimeout(() => {
         setMode('login');
         setOtpStep(false);
-        setLiveOtp('');
         setResetForm({ email: '', otp: '', password: '' });
         setStatus(null);
       }, 1500);
@@ -96,7 +93,8 @@ export default function LoginPage() {
   };
 
   const handleGithubLogin = () => {
-    window.location.href = 'http://localhost:5000/api/auth/github';
+    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    window.location.href = `${apiBase}/api/auth/github`;
   };
 
   return (
@@ -174,17 +172,12 @@ export default function LoginPage() {
               <div className="form-field">
                 <div className="form-field-row">
                   <label className="form-label" style={{ margin: 0 }}>Password</label>
-                  <button
-                    type="button"
-                    className="form-link form-link-button"
-                    onClick={() => {
-                      setMode('reset');
-                      setResetForm((p) => ({ ...p, email: form.email }));
-                      setStatus(null);
-                    }}
+                  <Link
+                    to="/forgot-password"
+                    className="form-link"
                   >
                     Forgot Password?
-                  </button>
+                  </Link>
                 </div>
                 <div className="input-icon-wrap">
                   <Lock size={15} className="input-icon" />
@@ -249,10 +242,10 @@ export default function LoginPage() {
               </button>
             ) : (
               <>
-                {liveOtp && (
+                {/* OTP sent — dev-only hint shown only in development build */}
+                {import.meta.env.DEV && status?.type === 'success' && !status?.text?.includes('sent to') && (
                   <div className="live-otp-box">
-                    <span>Dev OTP (check Gmail in prod)</span>
-                    <strong>{liveOtp}</strong>
+                    <span>⚠️ Dev mode — check server console for OTP</span>
                   </div>
                 )}
 
@@ -290,7 +283,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="auth-text-button"
-                  onClick={() => { setOtpStep(false); setLiveOtp(''); }}
+                  onClick={() => { setOtpStep(false); }}
                 >
                   ← Use a different email
                 </button>

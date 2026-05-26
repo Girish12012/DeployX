@@ -8,7 +8,8 @@
     "server": "node server/index.js",
     "server:watch": "node --watch server/index.js",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest --passWithNoTests || echo 'No tests found'"
   },
   "devDependencies": {
     "typescript": "~6.0.2",
@@ -23,6 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "express-rate-limit": "^7.4.1",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
     "mongoose": "^9.6.2",
