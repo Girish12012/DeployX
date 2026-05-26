@@ -1,0 +1,52 @@
+# ── Stage 1: Builder ─────────────────────────────────────────────────────────
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files first for better layer caching
+COPY package.json package-lock.json ./
+
+# Install all dependencies (including devDependencies for build)
+RUN npm ci --frozen-lockfile
+
+# Copy the rest of the source
+COPY . .
+
+# ── Stage 2: Production ───────────────────────────────────────────────────────
+FROM node:20-alpine AS production
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+WORKDIR /app
+
+# Create a non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser  -S nodeuser -u 1001
+
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Install production-only dependencies
+RUN npm ci --frozen-lockfile --omit=dev && \
+    npm cache clean --force
+
+# Copy server source from builder
+COPY --from=builder /app/server ./server
+
+# Copy .env example (real env vars injected at runtime)
+# COPY .env.example .env.example
+
+# Change ownership to non-root user
+RUN chown -R nodeuser:nodejs /app
+USER nodeuser
+
+EXPOSE 5000
+
+# Health-check so Docker/Compose knows the API is ready
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD wget -qO- http://localhost:5000/api/health || exit 1
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "server/index.js"]

@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Zap, GitBranch, Globe, Settings2, FileText, GitMerge,
-  BarChart2, Users, RotateCcw, ArrowRight, Check, ChevronRight
+  BarChart2, Users, RotateCcw, ArrowRight
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import StarField from '../components/StarField';
@@ -65,37 +65,7 @@ const FEATURES = [
   { icon: <RotateCcw size={22} />, title: 'Instant Rollbacks', desc: 'One-click rollback to any previous deployment. Never worry about a bad deploy again.' },
 ];
 
-/* ─── PRICING DATA ─── */
-const PLANS = [
-  {
-    name: 'Hobby',
-    price: '0',
-    desc: 'Perfect for personal projects and experiments.',
-    features: ['Custom Domains', 'Global CDN', '1 GB Bandwidth', '100 MB Storage', 'Community Support', '3 Projects'],
-    cta: 'Get Started',
-    ctaStyle: 'outline',
-    featured: false,
-  },
-  {
-    name: 'Pro',
-    price: '20',
-    desc: 'Everything you need for professional projects.',
-    features: ['Unlimited Projects', '100 GB Bandwidth', '10 GB Storage', 'CI/CD Integration', 'Real-time Analytics', 'Priority Support', 'Custom Environments', 'Team Members (5)'],
-    cta: 'Start Free Trial',
-    ctaStyle: 'filled',
-    featured: true,
-    badge: 'Most Popular',
-  },
-  {
-    name: 'Enterprise',
-    price: '99',
-    desc: 'For teams that need power, scale, and support.',
-    features: ['Unlimited Everything', '1 TB Bandwidth', '100 GB Storage', 'SSO & SAML', 'SLA 99.99%', 'Dedicated Support', 'Custom Contracts', 'Advanced Security'],
-    cta: 'Contact Sales',
-    ctaStyle: 'outline',
-    featured: false,
-  },
-];
+
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -221,53 +191,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── PRICING ─── */}
-      <section className="pricing section" id="pricing">
-        <div className="container">
-          <div className="section-label" style={{ display: 'inline-flex' }}>
-            <Zap size={12} /> Simple, Transparent Pricing
-          </div>
-          <h2 className="section-title">
-            Pay only for what you <span className="neon-text">use</span>
-          </h2>
-          <p className="section-subtitle">
-            Start free and scale as you grow. No hidden fees, no surprises.
-          </p>
 
-          <div className="pricing-grid">
-            {PLANS.map((plan, i) => (
-              <div key={i} className={`pricing-card ${plan.featured ? 'featured' : ''}`}>
-                {plan.badge && <div className="pricing-badge">{plan.badge}</div>}
-                <div className="pricing-plan-name">{plan.name}</div>
-                <div className="pricing-price">
-                  <span>$</span>{plan.price}<sub>/mo</sub>
-                </div>
-                <div className="pricing-desc">{plan.desc}</div>
-                <ul className="pricing-features">
-                  {plan.features.map((f, j) => (
-                    <li key={j} className="pricing-feature">
-                      <div className="pricing-feature-check">
-                        <Check size={10} strokeWidth={3} />
-                      </div>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  className={`pricing-cta ${plan.ctaStyle}`}
-                  onClick={() => navigate(plan.name === 'Enterprise' ? '/contact' : '/signup')}
-                >
-                  {plan.cta}
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginTop: '40px', color: 'var(--color-text-muted)', fontSize: '14px' }}>
-            View all plans <ChevronRight size={14} style={{ verticalAlign: 'middle' }} />
-          </div>
-        </div>
-      </section>
 
       {/* ─── FOOTER ─── */}
       <footer className="footer" id="contact">

@@ -220,9 +220,9 @@ export async function ensureDockerInstalled(logFn = console.log) {
       await runCommand(ssh, 'sudo systemctl start docker', logFn);
       await runCommand(ssh, 'sudo systemctl enable docker', logFn);
       await runCommand(ssh, `sudo usermod -aG docker ${EC2_USER}`, logFn);
-      logFn('✅ Docker installed on EC2');
+      logFn(' Docker installed on EC2');
     } else {
-      logFn(`✅ Docker ready on EC2: ${check.stdout.trim()}`);
+      logFn(` Docker ready on EC2: ${check.stdout.trim()}`);
     }
   } finally {
     ssh.dispose();
@@ -269,7 +269,7 @@ export async function runPipeline({ githubRepoUrl, branch = 'main', deploymentId
   try {
     // ── Step 1: Clone locally ────────────────────────────────────────────────
     onStatus && onStatus('cloning');
-    log(`📦 Cloning ${githubRepoUrl} (branch: ${branch})...`);
+    log(` Cloning ${githubRepoUrl} (branch: ${branch})...`);
     if (fs.existsSync(workDir)) {
       fs.rmSync(workDir, { recursive: true, force: true });
     }
@@ -277,24 +277,24 @@ export async function runPipeline({ githubRepoUrl, branch = 'main', deploymentId
       `git clone --depth 1 --branch ${branch} ${githubRepoUrl} "${workDir}"`,
       log,
     );
-    log('✅ Repository cloned');
+    log(' Repository cloned');
 
     // ── Step 2: Auto-detect framework & generate Dockerfile if missing ───────
     const framework = detectFramework(workDir);
     if (framework === 'custom') {
-      log('✅ Dockerfile found — using existing configuration');
+      log(' Dockerfile found — using existing configuration');
     } else {
-      log(`🔍 Detected framework: ${framework} — auto-generating Dockerfile...`);
+      log(` Detected framework: ${framework} — auto-generating Dockerfile...`);
       const dockerfile = generateDockerfile(framework, port);
       fs.writeFileSync(path.join(workDir, 'Dockerfile'), dockerfile);
-      log(`✅ Dockerfile auto-generated for ${framework} app`);
+      log(` Dockerfile auto-generated for ${framework} app`);
     }
 
     // ── Step 3: Verify Docker daemon is running ──────────────────────────────
-    log('🐳 Checking Docker daemon...');
+    log(' Checking Docker daemon...');
     try {
       await execAsync('docker info --format "{{.ServerVersion}}"');
-      log('✅ Docker daemon is running');
+      log(' Docker daemon is running');
     } catch (dockerErr) {
       throw new Error(
         'Docker Desktop is not running on this machine.\n' +
@@ -304,48 +304,48 @@ export async function runPipeline({ githubRepoUrl, branch = 'main', deploymentId
     }
 
     // ── Step 4: Docker login locally ─────────────────────────────────────────
-    log('🔐 Logging into DockerHub...');
+    log(' Logging into DockerHub...');
     await runLocalCommand(`docker login -u "${DOCKERHUB_USER}" -p "${DOCKERHUB_TOKEN}"`, log);
 
     // ── Step 4: Build image locally ──────────────────────────────────────────
     onStatus && onStatus('building');
-    log(`🔨 Building Docker image: ${imageTag}...`);
+    log(` Building Docker image: ${imageTag}...`);
     await runLocalCommand(`docker build -t ${imageTag} "${workDir}"`, log);
-    log('✅ Docker image built');
+    log(' Docker image built');
 
     // ── Step 5: Push to DockerHub ────────────────────────────────────────────
     onStatus && onStatus('pushing');
-    log('📤 Pushing image to DockerHub...');
+    log(' Pushing image to DockerHub...');
     await runLocalCommand(`docker push ${imageTag}`, log);
-    log('✅ Image pushed to DockerHub');
+    log(' Image pushed to DockerHub');
 
     // Cleanup local temp dir
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
 
     // ── Step 6: Deploy on EC2 via SSH ────────────────────────────────────────
     onStatus && onStatus('deploying');
-    log('🔌 Connecting to EC2...');
+    log(' Connecting to EC2...');
     const ssh = await createSSH();
-    log(`✅ SSH connected to ${EC2_HOST}`);
+    log(` SSH connected to ${EC2_HOST}`);
 
     try {
       // Ensure Docker is installed on EC2
-      log('🐳 Checking Docker on EC2...');
+      log(' Checking Docker on EC2...');
       const dockerCheck = await ssh.execCommand('docker --version');
       if (dockerCheck.code !== 0) {
-        log('📦 Docker not found on EC2. Installing...');
+        log(' Docker not found on EC2. Installing...');
         await runCommand(ssh, 'sudo apt-get update -y', log);
         await runCommand(ssh, 'sudo apt-get install -y docker.io', log);
         await runCommand(ssh, 'sudo systemctl start docker', log);
         await runCommand(ssh, 'sudo systemctl enable docker', log);
         await runCommand(ssh, `sudo usermod -aG docker ${EC2_USER}`, log);
-        log('✅ Docker installed successfully on EC2');
+        log(' Docker installed successfully on EC2');
       }
 
-      log('📥 Pulling image on EC2...');
+      log(' Pulling image on EC2...');
       await runCommand(ssh, `sudo docker pull ${imageTag}`, log);
 
-      log(`🚀 Deploying container on port ${port}...`);
+      log(` Deploying container on port ${port}...`);
       // Stop/remove any existing container with this name
       await ssh.execCommand(
         `sudo docker stop ${containerName} 2>/dev/null; sudo docker rm ${containerName} 2>/dev/null`,
@@ -355,18 +355,18 @@ export async function runPipeline({ githubRepoUrl, branch = 'main', deploymentId
         `sudo docker run -d --name ${containerName} --restart unless-stopped -p ${port}:${port} -e PORT=${port} ${imageTag}`,
         log,
       );
-      log(`✅ Container running on port ${port}`);
+      log(` Container running on port ${port}`);
     } finally {
       ssh.dispose();
     }
 
     const publicUrl = `http://${EC2_HOST}:${port}`;
-    log(`🌐 Live at: ${publicUrl}`);
-    log('🎉 Deployment complete!');
+    log(` Live at: ${publicUrl}`);
+    log(' Deployment complete!');
 
     return { publicUrl, dockerImage: imageTag, port };
   } catch (err) {
-    log(`❌ Pipeline error: ${err.message}`);
+    log(` Pipeline error: ${err.message}`);
     // Cleanup local temp dir on failure
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
     throw err;

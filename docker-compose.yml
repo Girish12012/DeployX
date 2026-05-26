@@ -1,0 +1,62 @@
+version: '3.9'
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  deployx-net:
+    driver: bridge
+
+# ── Services ──────────────────────────────────────────────────────────────────
+services:
+
+  # ── Backend (Node.js / Express) ─────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: deployx-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Override CLIENT_ORIGIN so CORS accepts requests from the frontend container
+      - CLIENT_ORIGIN=http://localhost:3000
+      - NODE_ENV=production
+    volumes:
+      # Mount PEM key for SSH deployments (read-only inside container)
+      - ./deployx-key.pem:/app/deployx-key.pem:ro
+    ports:
+      - "5000:5000"
+    networks:
+      - deployx-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # ── Frontend (React + Vite → Nginx) ─────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        # At build time Vite bakes this URL into the JS bundle.
+        # In production the nginx proxy rewrites /api → backend:5000,
+        # so we use a relative path so the browser hits the same host.
+        VITE_API_URL: ""
+    container_name: deployx-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - deployx-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
